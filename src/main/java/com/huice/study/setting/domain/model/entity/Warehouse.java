@@ -42,7 +42,7 @@ public class Warehouse {
     /**
      * 初始化默认值 —— 这是领域模型中的"工厂方法"或"初始化行为"。
      * 为什么不在构造方法里做？因为前端可能传部分字段过来，反序列化后仍需要补全默认值。
-     *
+     *      这个意义是什么？
      ★ IdGenerator.nextId()：分布式 ID 生成器（常用 Snowflake 算法），
      *   确保不同服务器生成的 ID 不重复。
      *   参考：https://en.wikipedia.org/wiki/Snowflake_ID
@@ -51,6 +51,7 @@ public class Warehouse {
         if (this.status == null) {
             this.status = WarehouseStatus.ACTIVE;
         }
+        //这里还有个排序？话说我要不要搞？      --486
         if (this.sort == null) {
             this.sort = 0;
         }
@@ -102,7 +103,7 @@ public class Warehouse {
         return String.join(", ", changes);
     }
 
-    // ★ null-safe equals 工具方法
+    // ★ null-safe equals 工具方法 用于产生日志
     //   对比两个对象是否相等。直接调 a.equals(b) 如果 a 为 null 会抛空指针，
     //   所以先判断 null。Java 标准库 Objects.equals(a, b) 做同样的事。
     //   参考：https://docs.oracle.com/javase/8/docs/api/java/util/Objects.html#equals-java.lang.Object-java.lang.Object-

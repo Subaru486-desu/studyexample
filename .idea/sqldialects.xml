@@ -4,5 +4,6 @@
     <file url="file://$PROJECT_DIR$/QuarySql.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/src/main/resources/db/cfg_warehouse_log.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/src/main/resources/db/good_sku.sql" dialect="MySQL" />
+    <file url="file://$PROJECT_DIR$/src/main/resources/db/perchase_order.sql" dialect="MySQL" />
   </component>
 </project>

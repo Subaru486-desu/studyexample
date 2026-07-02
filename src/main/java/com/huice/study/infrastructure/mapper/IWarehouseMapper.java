@@ -10,6 +10,7 @@ import org.apache.ibatis.annotations.Param;
 
 /**
  * 仓库 Mapper 接口，继承 MyBatis Plus BaseMapper 获得基础 CRUD，并定义自定义 SQL 方法。
+ * 就是说处理CRUD     --486
  */
 @Mapper
 public interface IWarehouseMapper extends BaseMapper<WarehouseEntity> {

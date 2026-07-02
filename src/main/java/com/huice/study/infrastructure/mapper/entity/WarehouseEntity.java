@@ -26,7 +26,9 @@ public class WarehouseEntity implements Serializable {
     // IdType.ASSIGN_ID：使用雪花算法（Snowflake）生成全局唯一 ID。
     // 雪花算法生成的 ID 是 64 位 long，趋势递增，适合分布式场景。
     // 参考：https://baomidou.com/annotations/tableId/
-    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @TableId(value = "id", type = IdType.ASSIGN_ID)  //主键指明，告诉springboot谁是主键
+    //告诉框架，这个实体类的属性对应数据库表中的 id 这一列。如果你的 Java 属性名和数据库列名不一致，就需要用这个属性来指明。
+    //告诉框架，在插入新数据时，主键的值由 MyBatis-Plus 使用雪花算法（Snowflake）来自动生成。
     private Long id;
 
     // 租户 ID：多租户（SaaS）场景中，用此字段区分不同租户的数据。
@@ -40,7 +42,9 @@ public class WarehouseEntity implements Serializable {
 
     private String warehouseName;
 
-    // Integer 是包装类型，可以赋 null。
+    // Integer 是包装类型，可以赋 null。也就是比较特殊
+
+
     // 如果数据库 warehouse_type 列允许 NULL，用基本类型 int（默认 0）会丢失 null 语义。
     private Integer warehouseType;
 
