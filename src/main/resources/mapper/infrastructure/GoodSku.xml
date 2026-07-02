@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.huice.study.infrastructure.mapper.IGoodSkuMapper">
+
+
+
+    <!--数据映射-->
+    <resultMap id="BaseResultMap" type="com.huice.study.infrastructure.mapper.entity.GoodSkuEntity">
+        <!--主键映射-->
+        <id column="id" property="id"/>
+
+        <!-- 普通字段映射 -->
+        <result column="tenant_id" property="tenantId"/>
+        <result column="sku_name" property="skuName"/>
+        <result column="sku_code" property="skuCode"/>
+        <result column="status" property="status"/>
+        <result column="purchase_price" property="purchasePrice"/>
+        <result column="supplier" property="supplier"/>
+
+    </resultMap>
+
+<!--    接下来就是那几个搜索方法和增删查改了-->
+    <select id="selectPageByConditions" resultMap="BaseResultMap">
+        SELECT * FROM cfg_good_sku
+        <where>
+            <!-- tenantId 来自 Mapper 接口方法的参数 -->
+            <if test="tenantId != null and tenantId != ''">
+                AND tenant_id = #{tenantId}
+            </if>
+            <!-- query.warehouseName：参数 query 对象的 warehouseName 属性 -->
+            <if test="query.skuName!= null and query.skuName != ''">
+                AND sku_name LIKE CONCAT('%', #{query.skuName}, '%')
+            </if>
+            <if test="query.skuCode != null and query.skuCode !=''">
+                AND sku_code = #{query.skuCode}
+            </if>
+            <if test="query.status != null">
+                AND status = #{query.status}
+            </if>
+
+
+        </where>
+
+    </select>
+
+
+
+
+
+<!--根据我的项目进行了优化-->
+    <select id="selectByIdAndTenantId" resultMap="BaseResultMap">
+        SELECT * FROM cfg_good_sku
+        WHERE id = #{id}
+    </select>
+
+    <!-- 按 ID + 租户 ID 删除 -->
+    <delete id="deleteByIdAndTenantId">
+        DELETE FROM cfg_good_sku WHERE id = #{id}
+    </delete>
+
+    <!-- 按 ID + 租户 ID 更新 -->
+    <update id="updateByIdAndTenantId">
+        UPDATE cfg_good_sku
+        SET
+        sku_name = #{entity.skuName},      <!-- 1. 将 name 改为数据库真实字段，例如 sku_name -->
+        sku_code = #{entity.skuCode},
+        status = #{entity.status},
+        purchase_price = #{entity.purchasePrice},
+        supplier = #{entity.supplier}
+        WHERE
+        id = #{entity.id}                  <!-- 2. 必须加上 WHERE 条件，否则全表数据都会被篡改 -->
+        AND tenant_id = 'test' <!-- 3. 根据方法名补充租户隔离条件 -->
+    </update>
+<!--    更新缺乏where条件-->
+
+
+</mapper>

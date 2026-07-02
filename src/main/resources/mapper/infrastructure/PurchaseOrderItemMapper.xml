@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.huice.study.infrastructure.mapper.IPurchaseOrderItemMapper">
+
+
+
+<!--    主键映射-->
+
+    <!-- 1. 主键映射（ResultMap） -->
+    <resultMap id="BaseResultMap" type="com.huice.study.infrastructure.mapper.entity.PurchaseOrderItemEntity">
+        <id column="id" property="id"/>
+        <result column="order_id" property="orderId"/>
+        <result column="sku_id" property="skuId"/>
+        <result column="supplier" property="supplier"/>
+        <result column="purchase_price" property="purchasePrice"/>
+        <result column="quantity" property="quantity"/>
+        <result column="total_amount" property="totalAmount"/>
+    </resultMap>
+
+
+
+
+
+
+<!--插入，在创建采购单时使用，把list里面的数据都装进数据库表中-->
+    <insert id="batchInsertItems" parameterType="java.util.List">
+        INSERT INTO purchase_order_item (order_id, sku_id, supplier, purchase_price, quantity, item_total_amount)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.orderId}, #{item.skuId}, #{item.supplier}, #{item.purchasePrice}, #{item.quantity}, #{item.totalAmount})
+        </foreach>
+    </insert>
+
+
+<!--    <update id="updateItemById" parameterType="com.huice.study.infrastructure.mapper.entity.PurchaseOrderItemEntity">-->
+<!--        UPDATE purchase_order_item-->
+<!--        SET quantity = #{entity.quantity},-->
+<!--            purchase_price = #{entity.purchasePrice},-->
+<!--            total_amount = #{entity.totalAmount}-->
+<!--        WHERE id = #{id}-->
+<!--    </update>-->
+
+
+
+
+
+<!--还是需要一个更新，但是是只能修改数量和金额-->
+
+    <!-- 不需要使用删除 -->
+
+
+
+<!--根据明细修改-->
+
+</mapper>

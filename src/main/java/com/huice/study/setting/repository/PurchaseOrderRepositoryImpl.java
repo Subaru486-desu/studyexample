@@ -1,0 +1,29 @@
+package com.huice.study.setting.repository;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
+
+import com.huice.study.infrastructure.mapper.IPurchaseOrderMapper;
+import com.huice.study.infrastructure.mapper.entity.PurchaseOrderListEntity;
+import com.huice.study.setting.domain.model.query.PurchaseOrderQuery;
+import com.huice.study.setting.domain.repository.IPurchaseOrderRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class PurchaseOrderRepositoryImpl implements IPurchaseOrderRepository {
+
+    // 【修复】：注入正确的 Mapper 接口名
+    @Autowired
+    private IPurchaseOrderMapper purchaseOrderMapper;
+
+    @Override
+    public IPage<PurchaseOrderListEntity> queryOrderPage(PurchaseOrderQuery query) {
+        // 1. 构建 MyBatis-Plus 的分页对象
+        Page<PurchaseOrderListEntity> page = new Page<>(query.getPageNum(), query.getPageSize());
+
+        // 2. 调用 Mapper 层执行带动态 SQL 的分页查询
+        return purchaseOrderMapper.selectPageByConditions(page, query);
+    }
+}

@@ -31,7 +31,7 @@ public class WarehouseDomainService {
      * 学习 @Resource vs @Autowired：https://www.baeldung.com/inject-vs-resource-vs-autowired
      */
     @Resource
-    private IWarehouseRepository warehouseRepository;
+    private IWarehouseRepository warehouseRepository;           //这玩意干嘛的？
 
     public Warehouse findById(Long id) {
         return warehouseRepository.findById(id);

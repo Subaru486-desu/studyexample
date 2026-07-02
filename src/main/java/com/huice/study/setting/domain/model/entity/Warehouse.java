@@ -47,11 +47,13 @@ public class Warehouse {
      *   确保不同服务器生成的 ID 不重复。
      *   参考：https://en.wikipedia.org/wiki/Snowflake_ID
      */
+
+    //
     public void initDefaults() {
         if (this.status == null) {
             this.status = WarehouseStatus.ACTIVE;
         }
-        //这里还有个排序？话说我要不要搞？      --486
+        //排序可以放弃
         if (this.sort == null) {
             this.sort = 0;
         }
