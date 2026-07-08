@@ -15,6 +15,6 @@ public class PurchaseOrderQuery implements Serializable {
     private String supplier;  // 供应商
 
     // 分页参数
-    private Integer pageNum;
+    private Integer currentPage;
     private Integer pageSize;
 }

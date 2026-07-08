@@ -15,6 +15,7 @@ public class PurchaseOrderListEntity implements Serializable {
     private LocalDateTime purchaseTime;
     private BigDecimal totalAmount;
     private BigDecimal freight;
+    private String remark;
 
     //    明细表和商品表
     private String skuName;
@@ -24,6 +25,6 @@ public class PurchaseOrderListEntity implements Serializable {
     private String supplier;
 
     private BigDecimal purchasePrice;
-    private Integer quantity;
+    private Integer quantity; //数量
 
 }

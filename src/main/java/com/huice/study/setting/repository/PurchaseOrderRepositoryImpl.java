@@ -17,13 +17,13 @@ public class PurchaseOrderRepositoryImpl implements IPurchaseOrderRepository {
     // 【修复】：注入正确的 Mapper 接口名
     @Autowired
     private IPurchaseOrderMapper purchaseOrderMapper;
-
+//分页查询采购单列表
     @Override
     public IPage<PurchaseOrderListEntity> queryOrderPage(PurchaseOrderQuery query) {
         // 1. 构建 MyBatis-Plus 的分页对象
-        Page<PurchaseOrderListEntity> page = new Page<>(query.getPageNum(), query.getPageSize());
+        Page<PurchaseOrderListEntity> page = new Page<>(query.getCurrentPage(), query.getPageSize());
 
-        // 2. 调用 Mapper 层执行带动态 SQL 的分页查询
-        return purchaseOrderMapper.selectPageByConditions(page, query);
+        // 2. 调用 Mapper 层执行带动态 SQL 的分页查询,换成
+        return purchaseOrderMapper.orderSelectPageByConditions(page, query);
     }
 }

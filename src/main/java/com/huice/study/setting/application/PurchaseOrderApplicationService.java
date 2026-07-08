@@ -23,6 +23,7 @@ import org.springframework.util.CollectionUtils;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -46,15 +47,22 @@ public class PurchaseOrderApplicationService {
             PurchaseOrderListVO vo = new PurchaseOrderListVO();
 
             // 九个字段全部传给VO
-            vo.setOrderNo(entity.getOrderNo());
-//            vo.setPurchaseTime(entity.getPurchaseTime());
-            vo.setFreight(entity.getFreight());
-//            vo.setTotalAmount(entity.getTotalAmount());
-//            vo.setSkuName(entity.getSkuName());
-//            vo.setSupplier(entity.getSupplier());
-//            vo.setPurchasePrice(entity.getPurchasePrice());
-//            vo.setQuantity(entity.getQuantity());
-//            vo.setSkuCode(entity.getSkuCode());
+            if (entity != null) {
+                vo.setOrderNo(entity.getOrderNo());
+                vo.setPurchaseTime(entity.getPurchaseTime());
+
+                // 给字符串字段设置默认空字符串，防止后续处理报空指针
+                vo.setSkuName(entity.getSkuName() != null ? entity.getSkuName() : "");
+                vo.setSupplier(entity.getSupplier() != null ? entity.getSupplier() : "");
+                vo.setSkuCode(entity.getSkuCode() != null ? entity.getSkuCode() : "");
+                vo.setRemark(entity.getRemark() != null ? entity.getRemark() : "");
+
+                // 给数字字段设置默认值（如 0 或 BigDecimal.ZERO），防止计算时报错
+                vo.setFreight(entity.getFreight() != null ? entity.getFreight() : BigDecimal.ZERO);
+                vo.setTotalAmount(entity.getTotalAmount() != null ? entity.getTotalAmount() : BigDecimal.ZERO);
+                vo.setPurchasePrice(entity.getPurchasePrice() != null ? entity.getPurchasePrice() : BigDecimal.ZERO);
+                vo.setQuantity(entity.getQuantity() != null ? entity.getQuantity() : 0);
+            }
 
 
 
@@ -78,10 +86,16 @@ public class PurchaseOrderApplicationService {
             throw new IllegalArgumentException("采购单明细不能为空");
         }
 
-        // 2. 计算主表总金额
+        // 2. 计算主表总金额,因为主表金额是所有明细表金额的总和  这个要注意
         BigDecimal totalAmount = BigDecimal.ZERO;
-        for (PurchaseOrderItemVO itemVO : vo.getItems()) {
-            totalAmount = totalAmount.add(itemVO.getTotalAmount());
+
+        if (vo.getItems() != null) { // 1. 先防止 items 列表本身为 null
+            for (PurchaseOrderItemVO itemVO : vo.getItems()) {
+                // 2. 核心防空逻辑：如果 get_totalAmount() 为 null，则默认为 0
+                BigDecimal itemTotal = Optional.ofNullable(itemVO.getTotalAmount()).orElse(BigDecimal.ZERO);
+
+                totalAmount = totalAmount.add(itemTotal);
+            }
         }
 
         // 3. 组装并保存主表 Entity（传统手动赋值方式）
@@ -105,7 +119,20 @@ public class PurchaseOrderApplicationService {
             itemEntity.setSkuId(itemVO.getSkuId());
             itemEntity.setQuantity(itemVO.getQuantity());
             itemEntity.setPurchasePrice(itemVO.getPurchasePrice());
-            itemEntity.setTotalAmount(itemVO.getTotalAmount());
+            itemEntity.setSupplier(itemVO.getSupplier());
+
+
+
+
+            // 1. 将 Integer 转换为 BigDecimal，才能进行乘法运算
+            BigDecimal quantity = new BigDecimal(itemVO.getQuantity());
+// 2. 执行乘法：数量 × 单价
+            BigDecimal itemTotalAmount = quantity.multiply(itemVO.getPurchasePrice());
+
+            itemEntity.setTotalAmount(itemTotalAmount);
+
+
+
             // ... 其他明细字段请根据实际 VO 和 Entity 补充
             return itemEntity;
         }).collect(Collectors.toList());

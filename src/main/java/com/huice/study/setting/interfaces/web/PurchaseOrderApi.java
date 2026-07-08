@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @RestController
 @RequestMapping("/api/setting/purchase-order")
-@Tag(name = "采购单管理", description = "采购单的创建、查询、更新、删除等接口")     // 用于 Swagger 文档
+@Tag(name = "PurchaseOrder", description = "采购单的创建、查询、更新、删除等接口")     // 用于 Swagger 文档
 public class PurchaseOrderApi {
 
     @Resource
