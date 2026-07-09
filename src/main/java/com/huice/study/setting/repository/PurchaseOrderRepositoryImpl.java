@@ -8,6 +8,7 @@ import com.huice.study.infrastructure.mapper.IPurchaseOrderMapper;
 import com.huice.study.infrastructure.mapper.entity.PurchaseOrderListEntity;
 import com.huice.study.setting.domain.model.query.PurchaseOrderQuery;
 import com.huice.study.setting.domain.repository.IPurchaseOrderRepository;
+import com.huice.study.support.core.tenant.TenantContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
@@ -24,6 +25,8 @@ public class PurchaseOrderRepositoryImpl implements IPurchaseOrderRepository {
         Page<PurchaseOrderListEntity> page = new Page<>(query.getCurrentPage(), query.getPageSize());
 
         // 2. 调用 Mapper 层执行带动态 SQL 的分页查询,换成
-        return purchaseOrderMapper.orderSelectPageByConditions(page, query);
+        // 修改：从请求上下文中取租户ID，这个值来自请求头 X-Tenant-Id。---486sesu--
+        String tenantId = TenantContextHolder.ensureTenantId();
+        return purchaseOrderMapper.orderSelectPageByConditions(page, query, tenantId);
     }
 }

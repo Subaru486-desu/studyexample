@@ -1,29 +1,24 @@
 package com.huice.study.setting.application;
-
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-
-
 import com.huice.study.infrastructure.mapper.IPurchaseOrderItemMapper;
 import com.huice.study.infrastructure.mapper.IPurchaseOrderMapper;
 import com.huice.study.infrastructure.mapper.entity.PurchaseOrderEntity;
 import com.huice.study.infrastructure.mapper.entity.PurchaseOrderItemEntity;
 import com.huice.study.infrastructure.mapper.entity.PurchaseOrderListEntity;
-
 import com.huice.study.setting.domain.model.query.PurchaseOrderQuery;
 import com.huice.study.setting.domain.repository.IPurchaseOrderRepository;
 import com.huice.study.setting.interfaces.web.vo.PurchaseOrderListVO;
 import com.huice.study.setting.interfaces.web.vo.PurchaseOrderItemVO;
+import com.huice.study.support.core.tenant.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
-
 import java.math.BigDecimal;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -33,6 +28,32 @@ public class PurchaseOrderApplicationService {
     private final IPurchaseOrderRepository purchaseOrderRepository;
     private final IPurchaseOrderMapper purchaseOrderMapper;
     private final IPurchaseOrderItemMapper purchaseOrderItemMapper;
+
+    /**
+     * 编辑采购单时使用：根据采购单 id 查询主表和明细，返回给前端表单回显。---486desu--
+     */
+    public PurchaseOrderListVO getPurchaseOrderById(Long id) {
+        String tenantId = TenantContextHolder.ensureTenantId();
+
+        PurchaseOrderEntity orderEntity = purchaseOrderMapper.selectOne(
+                new LambdaQueryWrapper<PurchaseOrderEntity>()
+                        .eq(PurchaseOrderEntity::getId, id)
+                        .eq(PurchaseOrderEntity::getTenantId, tenantId)
+        );
+        if (orderEntity == null) {
+            return null;
+        }
+
+        PurchaseOrderListVO vo = new PurchaseOrderListVO();
+        vo.setId(orderEntity.getId());
+        vo.setOrderNo(orderEntity.getOrderNo());
+        vo.setPurchaseTime(orderEntity.getPurchaseTime());
+        vo.setFreight(orderEntity.getFreight());
+        vo.setRemark(orderEntity.getRemark());
+        vo.setTotalAmount(orderEntity.getTotalAmount());
+        vo.setItems(purchaseOrderItemMapper.selectItemsByOrderId(id));
+        return vo;
+    }
 
     /**
      * 1. 分页查询采购单列表
@@ -48,6 +69,10 @@ public class PurchaseOrderApplicationService {
 
             // 九个字段全部传给VO
             if (entity != null) {
+//Id用于后面修改创建使用的主表
+                vo.setId(entity.getId());
+
+
                 vo.setOrderNo(entity.getOrderNo());
                 vo.setPurchaseTime(entity.getPurchaseTime());
 
@@ -76,67 +101,129 @@ public class PurchaseOrderApplicationService {
     }
 
     /**
-     * 2. 创建采购单（包含主表和明细表）
-     * 核心动作：计算总金额、保存主表、保存明细表。必须加 @Transactional 保证数据一致性。
+     * 创建采购单（包含主表和明细表）
+     * 1. 检查明细不能为空
+     * 2. 循环明细，计算每条明细金额 itemTotalAmount
+     * 3. 累加出采购单明细总金额 totalAmount
+     * 4. 运费 freight 为空时按 0 处理
+     * 5. 主表 totalAmount = 明细总金额 + 运费
+     * 6. 插入 purchase_order，拿到 orderEntity.id
+     * 7. 给每条明细设置 orderId
+     * 8. 批量插入 purchase_order_item
      */
-    @Transactional(rollbackFor = Exception.class)
-    public void createPurchaseOrder(PurchaseOrderListVO vo) {
-        // 1. 校验明细不能为空
-        if (CollectionUtils.isEmpty(vo.getItems())) {
-            throw new IllegalArgumentException("采购单明细不能为空");
-        }
 
-        // 2. 计算主表总金额,因为主表金额是所有明细表金额的总和  这个要注意
-        BigDecimal totalAmount = BigDecimal.ZERO;
-
-        if (vo.getItems() != null) { // 1. 先防止 items 列表本身为 null
-            for (PurchaseOrderItemVO itemVO : vo.getItems()) {
-                // 2. 核心防空逻辑：如果 get_totalAmount() 为 null，则默认为 0
-                BigDecimal itemTotal = Optional.ofNullable(itemVO.getTotalAmount()).orElse(BigDecimal.ZERO);
-
-                totalAmount = totalAmount.add(itemTotal);
+        @Transactional(rollbackFor = Exception.class)
+        public void createPurchaseOrder(PurchaseOrderListVO vo) {
+            if (CollectionUtils.isEmpty(vo.getItems())) {
+                throw new IllegalArgumentException("purchase order items cannot be empty");
             }
+
+            // 修改：后端根据 quantity * purchasePrice 计算明细金额和采购单总金额，不再使用前端传来的 totalAmount。---486sesu--
+            BigDecimal totalAmount = BigDecimal.ZERO;
+            List<PurchaseOrderItemEntity> itemEntities = new ArrayList<>();
+
+            for (PurchaseOrderItemVO itemVO : vo.getItems()) {
+                PurchaseOrderItemEntity itemEntity = new PurchaseOrderItemEntity();
+
+                Integer quantityValue = itemVO.getQuantity() == null ? 0 : itemVO.getQuantity();
+                BigDecimal quantity = new BigDecimal(quantityValue);
+
+
+                BigDecimal purchasePrice = itemVO.getPurchasePrice() == null ? BigDecimal.ZERO : itemVO.getPurchasePrice();
+                BigDecimal itemTotalAmount = quantity.multiply(purchasePrice);
+
+                totalAmount = totalAmount.add(itemTotalAmount);
+//这个很重要，用来关联商品表
+                itemEntity.setSkuId(itemVO.getSkuId());
+//数量计算增减判空
+                itemEntity.setQuantity(quantityValue);
+
+
+
+
+                itemEntity.setPurchasePrice(purchasePrice);
+                itemEntity.setSupplier(itemVO.getSupplier());
+                itemEntity.setTotalAmount(itemTotalAmount);
+
+                itemEntities.add(itemEntity);
+            }
+
+            //判断运费是否为空
+            BigDecimal freight = vo.getFreight() == null ? BigDecimal.ZERO : vo.getFreight();
+
+            PurchaseOrderEntity orderEntity = new PurchaseOrderEntity();
+            orderEntity.setOrderNo(vo.getOrderNo());
+            orderEntity.setPurchaseTime(vo.getPurchaseTime());
+            orderEntity.setFreight(freight);
+            orderEntity.setRemark(vo.getRemark());
+            orderEntity.setTotalAmount(totalAmount.add(freight));
+            orderEntity.setTenantId(TenantContextHolder.ensureTenantId());
+
+            purchaseOrderMapper.insertOrder(orderEntity);
+
+            for (PurchaseOrderItemEntity itemEntity : itemEntities) {
+                itemEntity.setOrderId(orderEntity.getId());
+            }
+
+            purchaseOrderItemMapper.batchInsertItems(itemEntities);
         }
 
-        // 3. 组装并保存主表 Entity（传统手动赋值方式）
-        PurchaseOrderEntity orderEntity = new PurchaseOrderEntity();
-        orderEntity.setOrderNo(vo.getOrderNo());
-        orderEntity.setPurchaseTime(vo.getPurchaseTime());
-        orderEntity.setFreight(vo.getFreight());
-        orderEntity.setRemark(vo.getRemark());
-
-        // ... 其他主表字段请根据实际 VO 和 Entity 补充
-        orderEntity.setTotalAmount(totalAmount);
-        orderEntity.setTenantId("test");
-
-
-        purchaseOrderMapper.insertOrder(orderEntity);
-
-        // 4. 组装并批量保存明细表 Entity，这个不能直接用vo了，因为VO里面有多个Item，得提取到list
-        List<PurchaseOrderItemEntity> itemEntities = vo.getItems().stream().map(itemVO -> {
-            PurchaseOrderItemEntity itemEntity = new PurchaseOrderItemEntity();
-            itemEntity.setOrderId(orderEntity.getId()); // 关联主表ID
-            itemEntity.setSkuId(itemVO.getSkuId());
-            itemEntity.setQuantity(itemVO.getQuantity());
-            itemEntity.setPurchasePrice(itemVO.getPurchasePrice());
-            itemEntity.setSupplier(itemVO.getSupplier());
 
 
 
 
-            // 1. 将 Integer 转换为 BigDecimal，才能进行乘法运算
-            BigDecimal quantity = new BigDecimal(itemVO.getQuantity());
-// 2. 执行乘法：数量 × 单价
-            BigDecimal itemTotalAmount = quantity.multiply(itemVO.getPurchasePrice());
-
-            itemEntity.setTotalAmount(itemTotalAmount);
 
 
 
-            // ... 其他明细字段请根据实际 VO 和 Entity 补充
-            return itemEntity;
-        }).collect(Collectors.toList());
 
-        purchaseOrderItemMapper.batchInsertItems(itemEntities);
-    }
+        //更新方法，主表update，明细表先删后插
+        @Transactional(rollbackFor = Exception.class)
+        public void updatePurchaseOrder(PurchaseOrderListVO vo) {
+            if (vo.getId() == null) {
+                throw new IllegalArgumentException("purchase order id cannot be empty");
+            }
+            if (CollectionUtils.isEmpty(vo.getItems())) {
+                throw new IllegalArgumentException("purchase order items cannot be empty");
+            }
+
+            // 修改：更新采购单时重新计算明细金额和主表总金额，然后删除旧明细并插入新明细。---486sesu--
+            BigDecimal totalAmount = BigDecimal.ZERO;
+            List<PurchaseOrderItemEntity> itemEntities = new ArrayList<>();
+
+            for (PurchaseOrderItemVO itemVO : vo.getItems()) {
+                PurchaseOrderItemEntity itemEntity = new PurchaseOrderItemEntity();
+
+                Integer quantityValue = itemVO.getQuantity() == null ? 0 : itemVO.getQuantity();
+                BigDecimal quantity = new BigDecimal(quantityValue);
+                BigDecimal purchasePrice = itemVO.getPurchasePrice() == null ? BigDecimal.ZERO : itemVO.getPurchasePrice();
+                BigDecimal itemTotalAmount = quantity.multiply(purchasePrice);
+
+                totalAmount = totalAmount.add(itemTotalAmount);
+
+                itemEntity.setOrderId(vo.getId());
+                itemEntity.setSkuId(itemVO.getSkuId());
+                itemEntity.setQuantity(quantityValue);
+                itemEntity.setPurchasePrice(purchasePrice);
+                itemEntity.setSupplier(itemVO.getSupplier());
+                itemEntity.setTotalAmount(itemTotalAmount);
+
+                itemEntities.add(itemEntity);
+            }
+
+            BigDecimal freight = vo.getFreight() == null ? BigDecimal.ZERO : vo.getFreight();
+
+            PurchaseOrderEntity orderEntity = new PurchaseOrderEntity();
+            orderEntity.setId(vo.getId());
+            orderEntity.setOrderNo(vo.getOrderNo());
+            orderEntity.setPurchaseTime(vo.getPurchaseTime());
+            orderEntity.setFreight(freight);
+            orderEntity.setRemark(vo.getRemark());
+            orderEntity.setTotalAmount(totalAmount.add(freight));
+
+            String tenantId = TenantContextHolder.ensureTenantId();
+
+            purchaseOrderMapper.updateOrderByIdAndTenantId(orderEntity, tenantId);
+            purchaseOrderItemMapper.deleteByOrderId(vo.getId());
+            purchaseOrderItemMapper.batchInsertItems(itemEntities);
+        }
 }

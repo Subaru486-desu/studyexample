@@ -25,6 +25,7 @@
         <where>
             <!-- tenantId 来自 Mapper 接口方法的参数 -->
             <if test="tenantId != null and tenantId != ''">
+                <!-- 修改：租户ID来自请求头 X-Tenant-Id，经 Repository 传入 SQL，避免写死 test。486sesu- -->
                 AND tenant_id = #{tenantId}
             </if>
             <!-- query.warehouseName：参数 query 对象的 warehouseName 属性 -->
@@ -50,12 +51,14 @@
 <!--根据我的项目进行了优化-->
     <select id="selectByIdAndTenantId" resultMap="BaseResultMap">
         SELECT * FROM cfg_good_sku
-        WHERE id = #{id}
+        <!-- 修改：详情查询也必须带租户条件，防止只按 id 查到其他租户的数据。486sesu- -->
+        WHERE id = #{id} AND tenant_id = #{tenantId}
     </select>
 
     <!-- 按 ID + 租户 ID 删除 -->
     <delete id="deleteByIdAndTenantId">
-        DELETE FROM cfg_good_sku WHERE id = #{id}
+        <!-- 修改：删除商品时同时校验租户，保持和方法名 deleteByIdAndTenantId 一致。486sesu- -->
+        DELETE FROM cfg_good_sku WHERE id = #{id} AND tenant_id = #{tenantId}
     </delete>
 
     <!-- 按 ID + 租户 ID 更新 -->
@@ -69,7 +72,8 @@
         supplier = #{entity.supplier}
         WHERE
         id = #{entity.id}                  <!-- 2. 必须加上 WHERE 条件，否则全表数据都会被篡改 -->
-        AND tenant_id = 'test' <!-- 3. 根据方法名补充租户隔离条件 -->
+        <!-- 修改：更新商品时使用当前请求租户，不再写死 test  486sesu- -->
+        AND tenant_id = #{tenantId} <!-- 3. 根据方法名补充租户隔离条件 -->
     </update>
 <!--    更新缺乏where条件-->
 

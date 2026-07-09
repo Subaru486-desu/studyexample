@@ -19,15 +19,19 @@ public interface IPurchaseOrderMapper extends BaseMapper<PurchaseOrderEntity> {
      */
 //        IPage<PurchaseOrderListEntity> selectPageByConditions (@Param("page") Page<PurchaseOrderListEntity> page, @Param("query") PurchaseOrderQuery query);
 
-
-
-        IPage<PurchaseOrderListEntity> orderSelectPageByConditions (@Param("page") Page<PurchaseOrderListEntity> page, @Param("query") PurchaseOrderQuery query);
+        // 修改：分页查询增加 tenantId 参数，对应前端请求头 X-Tenant-Id 传来的租户。---486sesu--
+        IPage<PurchaseOrderListEntity> orderSelectPageByConditions(@Param("page") Page<PurchaseOrderListEntity> page, @Param("query") PurchaseOrderQuery query, @Param("tenantId") String tenantId);
 //
-
     /**
      * 创建采购单
      * 【修正】：去掉了多余的 tenantId 参数，因为 Entity 里已经包含了 tenantId,插入用原版entity
      */
     int insertOrder(PurchaseOrderEntity entity);
 //    int insertOrder(PurchaseOrderEntity entity);
+
+
+    // 修改：根据 id + tenantId 更新采购单主表，防止跨租户更新。---486sesu--
+    int updateOrderByIdAndTenantId(@Param("entity") PurchaseOrderEntity entity,
+                                   @Param("tenantId") String tenantId);
+
 }

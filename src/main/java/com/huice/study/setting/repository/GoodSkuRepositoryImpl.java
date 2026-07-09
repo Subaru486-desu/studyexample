@@ -147,6 +147,23 @@ public class GoodSkuRepositoryImpl implements IGoodSkuRepository {
         return goodSkuMapper.selectCount(wrapper) > 0;
     }
 
+    @Override
+    public boolean existsActiveSkuCodeExceptIds(String skuCode, List<Long> excludeIds) {
+        String tenantId = TenantContextHolder.ensureTenantId();
+
+        LambdaQueryWrapper<GoodSkuEntity> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(GoodSkuEntity::getTenantId, tenantId)
+                .eq(GoodSkuEntity::getSkuCode, skuCode)
+                .eq(GoodSkuEntity::getStatus, GoodSkuStatus.ACTIVE.getCode());
+
+        if (excludeIds != null && !excludeIds.isEmpty()) {
+            wrapper.notIn(GoodSkuEntity::getId, excludeIds);
+        }
+
+        // 修改：启用前排除本次选中的商品，只检查“其他启用商品”是否占用了同一个 skuCode。---486sesu--
+        return goodSkuMapper.selectCount(wrapper) > 0;
+    }
+
 
 
 

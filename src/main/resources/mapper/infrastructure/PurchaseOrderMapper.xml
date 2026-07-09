@@ -13,7 +13,7 @@
         <id column="id" property="id"/>
         <result column="order_no" property="orderNo"/>
         <result column="purchase_time" property="purchaseTime"/>
-        <result column="item_total_amount" property="totalAmount"/>
+        <result column="total_amount" property="totalAmount"/>
         <result column="freight" property="freight"/>
         <result column="remark" property="remark"/>
         <result column="tenant_id" property="tenantId"/>
@@ -37,14 +37,15 @@
         po.freight,
         po.remark,
         -- 1. 供应商合并：将同一个订单下的多个不同供应商去重后，用逗号拼接成一个字符串
-        GROUP_CONCAT(DISTINCT poi.supplier SEPARATOR ', ') AS suppliers,
+        GROUP_CONCAT(DISTINCT poi.supplier SEPARATOR ', ') AS supplier,
         -- 2. 数量求和：将该订单下所有明细的数量相加
-        SUM(poi.quantity) AS totalquantity
+        SUM(poi.quantity) AS quantity
         FROM purchase_order po
         LEFT JOIN purchase_order_item poi ON po.id = poi.order_id
 
         <where>
-            po.tenant_id = 'test' <!-- 租户隔离条件 -->
+            <!-- 修改：采购单列表查询使用请求头 X-Tenant-Id 对应的租户ID，不再写死 test。-486sesu- -->
+            po.tenant_id = #{tenantId} <!-- 租户隔离条件 -->
 
             <!-- 1. 采购单号筛选 (主表 po) -->
             <if test="query.orderNo != null and query.orderNo != ''">
@@ -98,7 +99,8 @@
         LEFT JOIN purchase_order_item poi ON po.id = poi.order_id
         LEFT JOIN cfg_good_sku sku ON poi.sku_id = sku.id
         <where>
-            po.tenant_id = 'test' <!-- 租户隔离条件 -->
+            <!-- 修改：采购单明细列表查询使用请求头 X-Tenant-Id 对应的租户ID，不再写死 test。486sesu- -->
+            po.tenant_id = #{tenantId} <!-- 租户隔离条件 -->
 
             <!-- 1. 采购单号筛选 (主表 po) -->
             <if test="query.orderNo != null and query.orderNo != ''">
@@ -142,14 +144,25 @@
 
     <insert id="insertOrder" parameterType="com.huice.study.infrastructure.mapper.entity.PurchaseOrderEntity" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO purchase_order (order_no, purchase_time, total_amount, freight, remark,tenant_id)
-        VALUES (#{orderNo}, #{purchaseTime}, #{totalAmount}, #{freight},#{remark}, 'test')
+        <!-- 修改：新增采购单时写入 Service 设置好的 tenantId，而不是固定写 test。486sesu -->
+        VALUES (#{orderNo}, #{purchaseTime}, #{totalAmount}, #{freight},#{remark}, #{tenantId})
     </insert>
 
 
-    <!-- 删除  不需要删除 -->
 
 
-    <!-- 更新 这个采购单不需要更新-->
 
+    <!-- 更新 这个采购单需要更新      修改：更新采购单主表时同时带 tenant_id，避免跨租户更新486sesu-->
+    <update id="updateOrderByIdAndTenantId">
+        UPDATE purchase_order
+        SET
+            order_no = #{entity.orderNo},
+            purchase_time = #{entity.purchaseTime},
+            total_amount = #{entity.totalAmount},
+            freight = #{entity.freight},
+            remark = #{entity.remark}
+        WHERE id = #{entity.id}
+          AND tenant_id = #{tenantId}
+    </update>
 
 </mapper>

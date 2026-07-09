@@ -30,6 +30,7 @@ public class PurchaseOrderListVO {
     private String supplier;
     private BigDecimal purchasePrice;
     private Integer quantity;
+
     private LocalDateTime createTime;
 
 
