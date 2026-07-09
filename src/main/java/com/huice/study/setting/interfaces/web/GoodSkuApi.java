@@ -10,6 +10,8 @@ import com.huice.study.support.domain.model.PagedResult;
 import com.huice.study.support.interfaces.annotation.JsonArg;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +21,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * 商品管理 RESTful API，处理商品相关 HTTP 请求并返回 JSON。
+ * 商品管理 RESTful API，处理商品相关 HTTP 请求并返回 JSON。  在这一层是直接把查询
  */
 @Slf4j
 @RestController
@@ -28,7 +30,7 @@ import java.util.stream.Collectors;
 public class GoodSkuApi {
 
     @Resource
-    private GoodSkuApplicationService goodSkuApplicationService;
+    private GoodSkuApplicationService goodSkuApplicationService;//需要使用Service层的方法来进行操作，这个是
 
     @PostMapping("/page")
     @Operation(summary = "分页查询商品", operationId = "pageGoodSku")
@@ -87,29 +89,33 @@ public class GoodSkuApi {
     /**
      * 批量启用/停用商品。
      */
+    @Getter
+    @Setter
+    public static class BatchStatusRequest {
+        private List<Long> ids;
+        private Integer status;
+    }//把收到的请求体放到一个类里面，方便后续处理
+
+
     @PutMapping("/batch-status")
     @Operation(summary = "批量启用/停用商品", operationId = "batchUpdateStatus")
-    public ApiResult<Void> batchUpdateStatus(@RequestBody Map<String, Object> params) {
-        Object rawIds = params.get("ids");
-        if (!(rawIds instanceof List)) {
+    public ApiResult<Void> batchUpdateStatus(@RequestBody BatchStatusRequest request) {
+        if (request.getIds() == null || request.getIds().isEmpty()) {//如果ID为空
             return ApiResult.fail("ids cannot be empty");
         }
 
-        // JSON 数字可能是 Integer，这里统一转成 Long，避免类型转换失败。---486desu--
-        List<Long> ids = ((List<?>) rawIds).stream()
-                .map(id -> Long.valueOf(String.valueOf(id)))
-                .collect(Collectors.toList());
+        if (request.getStatus() == null) {
+            return ApiResult.fail("status cannot be empty");
+        }
 
-        Object rawStatus = params.get("status");
-        Integer status = rawStatus == null ? null : Integer.valueOf(String.valueOf(rawStatus));
-
-        goodSkuApplicationService.batchUpdateStatus(ids, status);
-        return ApiResult.ok(null);
+        goodSkuApplicationService.batchUpdateStatus(request.getIds(), request.getStatus());
+        return ApiResult.ok();
     }
+
 
     /**
      * 获取一个新的可用商品编码。
-     * 规则：不与启用状态的商品重复，可与停用状态的商品重复。
+     * 规则：不与启用状态的商品重复，可与停用状态的商品重复。这个考虑是否启用
      */
     @GetMapping("/generate-code")
     @Operation(summary = "生成唯一商品编码", operationId = "generateUniqueStatusCode")

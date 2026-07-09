@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 //继承Serializable，可以被序列化
 public class GoodSkuEntity implements Serializable {
     private static final long serialVersionUID = 1L;//序列化
-//    反序列化和雪花模型后面再导入，先处理数据
+//
 @TableId(value = "id", type = IdType.ASSIGN_ID)//id设为主键
 private Long id;
 private String tenantId;

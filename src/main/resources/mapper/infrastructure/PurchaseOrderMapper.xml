@@ -142,6 +142,21 @@
 
 <!--    插入，创建清单时调用，创建新的数据条,把准备的特殊实体里面的数据插入到数据库表-->
 
+    <!-- 修改：编辑采购单前先按 id + tenant_id 查询主表，写在 Mapper XML 里，结构更接近仓库模块。486desu -->
+    <select id="selectByIdAndTenantId" resultMap="BaseResultMap">
+        SELECT
+            id,
+            order_no,
+            purchase_time,
+            total_amount,
+            freight,
+            remark,
+            tenant_id
+        FROM purchase_order
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </select>
+
     <insert id="insertOrder" parameterType="com.huice.study.infrastructure.mapper.entity.PurchaseOrderEntity" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO purchase_order (order_no, purchase_time, total_amount, freight, remark,tenant_id)
         <!-- 修改：新增采购单时写入 Service 设置好的 tenantId，而不是固定写 test。486sesu -->

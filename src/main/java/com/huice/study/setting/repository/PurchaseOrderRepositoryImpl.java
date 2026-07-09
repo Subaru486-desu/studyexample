@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 
 import com.huice.study.infrastructure.mapper.IPurchaseOrderMapper;
+import com.huice.study.infrastructure.mapper.entity.PurchaseOrderEntity;
 import com.huice.study.infrastructure.mapper.entity.PurchaseOrderListEntity;
 import com.huice.study.setting.domain.model.query.PurchaseOrderQuery;
 import com.huice.study.setting.domain.repository.IPurchaseOrderRepository;
@@ -28,5 +29,12 @@ public class PurchaseOrderRepositoryImpl implements IPurchaseOrderRepository {
         // 修改：从请求上下文中取租户ID，这个值来自请求头 X-Tenant-Id。---486sesu--
         String tenantId = TenantContextHolder.ensureTenantId();
         return purchaseOrderMapper.orderSelectPageByConditions(page, query, tenantId);
+    }
+
+    @Override
+    public PurchaseOrderEntity findById(Long id) {
+        String tenantId = TenantContextHolder.ensureTenantId();
+        // 修改：查询单个采购单时也带上 tenantId，防止查到其他租户的数据。---486desu--
+        return purchaseOrderMapper.selectByIdAndTenantId(id, tenantId);
     }
 }

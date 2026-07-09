@@ -45,6 +45,8 @@ public class WarehouseApplicationService {
      * @Resource：依赖注入。Spring 自动把实现类实例注入到这些字段中。 ？？？-486
      * ★ 注意：这里只声明了"接口类型"，不关心具体实现。
      *   这叫"面向接口编程"——代码依赖抽象，不依赖具体实现。
+     *
+     *   为什么是这个接口？
      */
     @Resource
     private IWarehouseRepository warehouseRepository;

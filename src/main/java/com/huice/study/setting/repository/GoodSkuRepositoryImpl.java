@@ -25,10 +25,10 @@ public class GoodSkuRepositoryImpl implements IGoodSkuRepository {
     private IGoodSkuMapper goodSkuMapper;//声明了应该基础设施层的,用于crud操作
 
     public IPage<GoodSku> findPage(GoodSkuQuery query) {
-        String tenantId = TenantContextHolder.ensureTenantId();
+        String tenantId = TenantContextHolder.ensureTenantId();//获取租户ID，应该是从请求头那里获取
 //将四个方法实现
         Page<GoodSkuEntity> page = new Page<>(query.getCurrentPage(), query.getPageSize());
-        IPage<GoodSkuEntity> entityPage = goodSkuMapper.selectPageByConditions(page, query, tenantId);
+        IPage<GoodSkuEntity> entityPage = goodSkuMapper.selectPageByConditions(page, query, tenantId);//分页 查询条件  租户ID
         return entityPage.convert(this::toDomain);
     }
 
@@ -46,7 +46,7 @@ public class GoodSkuRepositoryImpl implements IGoodSkuRepository {
 
     //对领域层模型的操作
     @Override
-    public Long save(GoodSku goodSku) {
+    public Long save(GoodSku goodSku) {         //save方法，输入充血模型，转化为数据模型，插入数据模型，返回ID
         String tenantId = TenantContextHolder.ensureTenantId();
         GoodSkuEntity entity = toEntity(goodSku);
         entity.setTenantId(tenantId);
@@ -64,7 +64,7 @@ public class GoodSkuRepositoryImpl implements IGoodSkuRepository {
 
 
     @Override
-    public void deleteById(Long id) {
+    public void deleteById(Long id) {      //直接根据ID删除
         String tenantId = TenantContextHolder.ensureTenantId();
         goodSkuMapper.deleteByIdAndTenantId(id, tenantId);
     }
@@ -83,10 +83,6 @@ public class GoodSkuRepositoryImpl implements IGoodSkuRepository {
         goodSku.setSupplier(entity.getSupplier());
         // 将数据库中的整数状态转换为领域层的枚举对象
         goodSku.setStatus(GoodSkuStatus.fromCode(entity.getStatus()));
-
-        // 如果后续需要时间字段，可以在这里补充
-        // goodSku.setCreatTime(entity.getCreatTime());
-        // goodSku.setUpdateTime(entity.getUpdateTime());
 
         return goodSku;
 

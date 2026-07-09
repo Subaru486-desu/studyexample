@@ -20,11 +20,11 @@ import java.util.List;
 import java.util.Set;
 
 @Slf4j
-@Service
+@Service            //好像不准备final也可以？但是会不会影响计算
 public class GoodSkuApplicationService {
 
     @Resource
-    private IGoodSkuRepository goodSkuRepository;
+    private IGoodSkuRepository goodSkuRepository;//存储层方法
 
     @Resource
     private GoodSkuDomainService goodSkuDomainService;
@@ -36,6 +36,7 @@ public class GoodSkuApplicationService {
         return goodSkuRepository.findPage(query);
     }
 
+    //这个好像是封装好的查询
     public GoodSku getGoodSku(Long id) {
         return goodSkuDomainService.findById(id);
     }
@@ -58,10 +59,9 @@ public class GoodSkuApplicationService {
                 throw new SystemException("GOODSKU_NOT_FOUND", "good sku does not exist");
             }
 
-            String changeMessage = goodSkuDomainService.computeChangeMessage(existing, goodSku);
-            if (StringUtils.isNotBlank(changeMessage)) {
+            //移除日志判断，直接更新
                 goodSkuDomainService.upadteGoodSku(goodSku, id);
-            }
+
         }
     }
 
@@ -82,6 +82,8 @@ public class GoodSkuApplicationService {
 
     @Transactional
     public void batchUpdateStatus(List<Long> ids, Integer status) {
+
+
         if (ids == null || ids.isEmpty()) {
             return;
         }
@@ -91,6 +93,7 @@ public class GoodSkuApplicationService {
         if (!status.equals(0) && !status.equals(1)) {
             throw new SystemException("GOODSKU_STATUS_ERROR", "good sku status must be 0 or 1");
         }
+
 
         // Change: disabling can update directly; enabling must check skuCode conflicts first.---486sesu--
         if (status.equals(0)) {
@@ -124,7 +127,7 @@ public class GoodSkuApplicationService {
         }
     }
 
-    public String generateUniqueStatusCode() {
+    public String generateUniqueStatusCode() {//生成唯一状态码
         int maxRetries = 10;
         String code;
         for (int i = 0; i < maxRetries; i++) {
@@ -137,4 +140,10 @@ public class GoodSkuApplicationService {
         }
         throw new SystemException("GENERATE_CODE_FAILED", "generate skuCode failed, please try again");
     }
+
+
+
+//    public String checkBeforeCreate(){
+//
+//    }
 }

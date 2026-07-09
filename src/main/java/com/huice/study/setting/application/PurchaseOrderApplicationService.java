@@ -1,6 +1,5 @@
 package com.huice.study.setting.application;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.huice.study.infrastructure.mapper.IPurchaseOrderItemMapper;
 import com.huice.study.infrastructure.mapper.IPurchaseOrderMapper;
@@ -16,30 +15,29 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
+
+import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor // 自动生成包含所有 final 字段的构造函数，方便依赖注入
 public class PurchaseOrderApplicationService {
-
-    private final IPurchaseOrderRepository purchaseOrderRepository;
-    private final IPurchaseOrderMapper purchaseOrderMapper;
-    private final IPurchaseOrderItemMapper purchaseOrderItemMapper;
+//不用自己手动写final
+    @Resource
+    private   IPurchaseOrderRepository purchaseOrderRepository;//主要是page查询要用
+    @Resource
+    private  IPurchaseOrderMapper purchaseOrderMapper;
+    @Resource
+    private  IPurchaseOrderItemMapper purchaseOrderItemMapper;
 
     /**
      * 编辑采购单时使用：根据采购单 id 查询主表和明细，返回给前端表单回显。---486desu--
      */
     public PurchaseOrderListVO getPurchaseOrderById(Long id) {
-        String tenantId = TenantContextHolder.ensureTenantId();
-
-        PurchaseOrderEntity orderEntity = purchaseOrderMapper.selectOne(
-                new LambdaQueryWrapper<PurchaseOrderEntity>()
-                        .eq(PurchaseOrderEntity::getId, id)
-                        .eq(PurchaseOrderEntity::getTenantId, tenantId)
-        );
+        // 修改：单个采购单主表查询交给仓储层，ApplicationService 只负责组织业务流程。---486desu--
+        PurchaseOrderEntity orderEntity = purchaseOrderRepository.findById(id);
         if (orderEntity == null) {
             return null;
         }
@@ -61,43 +59,60 @@ public class PurchaseOrderApplicationService {
      */
     public IPage<PurchaseOrderListVO> queryPurchaseOrderPage(PurchaseOrderQuery query) {
         // 1. 调用仓储层查出分页数据（底层是贫血的 ListEntity）
+
+
         IPage<PurchaseOrderListEntity> entityPage = purchaseOrderRepository.queryOrderPage(query);
 
-        // 2. 将 Entity 转换为 VO
-        List<PurchaseOrderListVO> voList = entityPage.getRecords().stream().map(entity -> {
-            PurchaseOrderListVO vo = new PurchaseOrderListVO();
-
-            // 九个字段全部传给VO
-            if (entity != null) {
-//Id用于后面修改创建使用的主表
-                vo.setId(entity.getId());
-
-
-                vo.setOrderNo(entity.getOrderNo());
-                vo.setPurchaseTime(entity.getPurchaseTime());
-
-                // 给字符串字段设置默认空字符串，防止后续处理报空指针
-                vo.setSkuName(entity.getSkuName() != null ? entity.getSkuName() : "");
-                vo.setSupplier(entity.getSupplier() != null ? entity.getSupplier() : "");
-                vo.setSkuCode(entity.getSkuCode() != null ? entity.getSkuCode() : "");
-                vo.setRemark(entity.getRemark() != null ? entity.getRemark() : "");
-
-                // 给数字字段设置默认值（如 0 或 BigDecimal.ZERO），防止计算时报错
-                vo.setFreight(entity.getFreight() != null ? entity.getFreight() : BigDecimal.ZERO);
-                vo.setTotalAmount(entity.getTotalAmount() != null ? entity.getTotalAmount() : BigDecimal.ZERO);
-                vo.setPurchasePrice(entity.getPurchasePrice() != null ? entity.getPurchasePrice() : BigDecimal.ZERO);
-                vo.setQuantity(entity.getQuantity() != null ? entity.getQuantity() : 0);
+        // 修改：用 for 循环，把每条 Entity 转成一条 VO”，
+        List<PurchaseOrderListVO> voList = new ArrayList<>();
+        for (PurchaseOrderListEntity entity : entityPage.getRecords()) {
+            if (entity == null) {
+                continue;
             }
-
-
-
-            return vo;
-        }).collect(Collectors.toList());
+            PurchaseOrderListVO vo = buildPurchaseOrderListVO(entity);
+            voList.add(vo);
+        }
 
         // 3. 组装返回给前端的分页对象
         Page<PurchaseOrderListVO> voPage = new Page<>(entityPage.getCurrent(), entityPage.getSize(), entityPage.getTotal());
         voPage.setRecords(voList);
         return voPage;
+    }
+
+    /**
+     * 把查询出来的 ListEntity 转成前端需要的 VO。
+     * 修改：把字段转换单独拆出来，分页方法只负责“查数据、组装分页”。---486desu--
+     */
+    private PurchaseOrderListVO buildPurchaseOrderListVO(PurchaseOrderListEntity entity) {
+        PurchaseOrderListVO vo = new PurchaseOrderListVO();
+
+        vo.setId(entity.getId());
+        vo.setOrderNo(entity.getOrderNo());
+        vo.setPurchaseTime(entity.getPurchaseTime());
+
+        vo.setSkuName(defaultString(entity.getSkuName()));
+        vo.setSupplier(defaultString(entity.getSupplier()));
+        vo.setSkuCode(defaultString(entity.getSkuCode()));
+        vo.setRemark(defaultString(entity.getRemark()));
+
+        vo.setFreight(defaultBigDecimal(entity.getFreight()));
+        vo.setTotalAmount(defaultBigDecimal(entity.getTotalAmount()));
+        vo.setPurchasePrice(defaultBigDecimal(entity.getPurchasePrice()));
+        vo.setQuantity(defaultInteger(entity.getQuantity()));
+        return vo;
+    }
+
+//    准备三个默认值来处理
+    private String defaultString(String value) {
+        return value == null ? "" : value;
+    }
+
+    private BigDecimal defaultBigDecimal(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private Integer defaultInteger(Integer value) {
+        return value == null ? 0 : value;
     }
 
     /**
@@ -118,7 +133,7 @@ public class PurchaseOrderApplicationService {
                 throw new IllegalArgumentException("purchase order items cannot be empty");
             }
 
-            // 修改：后端根据 quantity * purchasePrice 计算明细金额和采购单总金额，不再使用前端传来的 totalAmount。---486sesu--
+            // 修改：后端根据 quantity * purchasePrice 计算明细金额和采购单总金额，不再使用前端传来的
             BigDecimal totalAmount = BigDecimal.ZERO;
             List<PurchaseOrderItemEntity> itemEntities = new ArrayList<>();
 
@@ -137,8 +152,6 @@ public class PurchaseOrderApplicationService {
                 itemEntity.setSkuId(itemVO.getSkuId());
 //数量计算增减判空
                 itemEntity.setQuantity(quantityValue);
-
-
 
 
                 itemEntity.setPurchasePrice(purchasePrice);

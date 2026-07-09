@@ -5,6 +5,7 @@ package com.huice.study.setting.domain.model.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.huice.study.setting.domain.model.types.GoodSkuStatus;
+import com.huice.study.support.core.IdGenerator;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -32,8 +33,6 @@ public class GoodSku {
     private GoodSkuStatus status;          //枚举类型，用于后续赋值
     private BigDecimal purchasePrice;
     private String supplier;
-
-    //用于保证商家编码唯一
     private LocalDateTime creatTime;
     private LocalDateTime updateTime;
 
@@ -49,6 +48,9 @@ public class GoodSku {
 if (this.status == null){
     this.status= GoodSkuStatus.ACTIVE;
 }
+
+///雪花模型保证ID唯一
+        this.setId(IdGenerator.nextId());
     }
 
     /**

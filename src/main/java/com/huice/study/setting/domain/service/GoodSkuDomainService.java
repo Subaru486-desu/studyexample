@@ -24,104 +24,47 @@ import java.util.List;
 
 
 
-
-
 @Service  //注解声明是业务层
 public class GoodSkuDomainService {
 
 
-
-
 @Resource
-private IGoodSkuRepository goodSkuRepository;//准备好接口
+private IGoodSkuRepository goodSkuRepository;//准备一个能调用接口方法的对象
 
 
 
-//按照ID搜索查询
+//按照ID搜索查询，一些功能依赖这个
     public GoodSku findById(Long id) {
         return goodSkuRepository.findById(id);
     }
-
-    public void validateGoodSkuExists(Long id) {
-        GoodSku existing = goodSkuRepository.findById(id);
-        if (existing == null) {
-            throw new SystemException("WAREHOUSE_NOT_FOUND", "商品不存在");
-        }
-    }
-
 
 
 
 //第一个功能，创建新商品 这个是领域层的，因为是领域层层调动领域层业务
     public Long createGoodSku(GoodSku goodSku){
-goodSku.initDefaults();
-        try {
+       goodSku.initDefaults();
+
            return goodSkuRepository.save(goodSku);
-        } catch (Exception e) {
-            if (isDuplicateKeyException(e)) {
-                throw new SystemException("WAREHOUSE_CODE_EXISTS", "商品已存在");
-            }
-            throw e;
-        }//这个也要看  如果最后返回的话，会被储存两遍
+
 
     }
-//差一个单品查找
-
-//变更判断功能，这个日志生成功能在领域层entity里面设定，而在领域服务层制作完整的打印功能，需要在appliciation层进行应用
-
-public String computeChangeMessage(GoodSku old,GoodSku newGoodSku){
-        return old.computeChangeMessage(newGoodSku);
-}
 
     //修改更新
 public void upadteGoodSku(GoodSku goodSku,Long id){
-        goodSku.setId(id);//更新商品的id
-//    goodSku.setUpdateTime(LocalDateTime.now());
-    //还得对仓储进行判断是否有重复异常
-    try {
+        goodSku.setId(id);//要更新商品的id，把一个要更新的
+
+
         goodSkuRepository.update(goodSku);
-    } catch (Exception e) {
-        if (isDuplicateKeyException(e)) {
-            throw new SystemException("GOODSKU_CODE_EXISTS", "商品编码已存在");
-        }
-        throw e;
-    }
+
 }
 
 
 
-    //删除功能
+    //删除功能，直接删除
 public void deleteGoodSku(Long id){
         //需要仓储去删除
 goodSkuRepository.deleteById(id);
 }
-
-
-    /**
-     * 判断异常是否为 DuplicateKeyException。
-     *
-     * ★ 为什么用 while(cause != null) 遍历 cause 链？
-     *   Spring 的事务管理可能会把原始异常包在多层的 RuntimeException 中，
-     *   真正的 DuplicateKeyException 可能在最内层。
-     *   getCause() 获取原始异常 → 再 getCause() 获取更原始的异常 → 直到 null。
-     *   学习异常链：https://docs.oracle.com/javase/tutorial/essential/exceptions/chained.html
-     */
-    private boolean isDuplicateKeyException(Exception e) {
-        Throwable cause = e;
-        while (cause != null) {
-            if (cause instanceof DuplicateKeyException) {
-                return true;
-            }
-            cause = cause.getCause();
-        }
-        return false;
-    }
-
-
-
-
-
-
 
 
 
