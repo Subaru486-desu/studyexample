@@ -117,10 +117,5 @@ public class GoodSkuApi {
      * 获取一个新的可用商品编码。
      * 规则：不与启用状态的商品重复，可与停用状态的商品重复。这个考虑是否启用
      */
-    @GetMapping("/generate-code")
-    @Operation(summary = "生成唯一商品编码", operationId = "generateUniqueStatusCode")
-    public ApiResult<String> generateCode() {
-        String code = goodSkuApplicationService.generateUniqueStatusCode();
-        return ApiResult.ok(code);
-    }
+
 }

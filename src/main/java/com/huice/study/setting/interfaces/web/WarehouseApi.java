@@ -108,7 +108,7 @@ public class WarehouseApi {
         }
         return ApiResult.ok(WarehouseVO.of(warehouse));
     }
-
+//充血模型通过VO的of方法把值传递给VO
     // @PostMapping("/create")：URL = /api/setting/warehouse/create
     // 遵循 RESTful 风格：post 表示"创建"，项目统一用 POST 处理写操作
     // 学习 RESTful API 设计：https://restfulapi.net/

@@ -33,10 +33,10 @@ public class PurchaseOrderApplicationService {
     private  IPurchaseOrderItemMapper purchaseOrderItemMapper;
 
     /**
-     * 编辑采购单时使用：根据采购单 id 查询主表和明细，返回给前端表单回显。---486desu--
+     * 编辑采购单时使用：根据采购单 id 查询主表和明细，返回给前端表单回显。--
      */
     public PurchaseOrderListVO getPurchaseOrderById(Long id) {
-        // 修改：单个采购单主表查询交给仓储层，ApplicationService 只负责组织业务流程。---486desu--
+        // 修改：单个采购单主表查询交给仓储层，ApplicationService 只负责组织业务流程。
         PurchaseOrderEntity orderEntity = purchaseOrderRepository.findById(id);
         if (orderEntity == null) {
             return null;
@@ -80,8 +80,8 @@ public class PurchaseOrderApplicationService {
     }
 
     /**
-     * 把查询出来的 ListEntity 转成前端需要的 VO。
-     * 修改：把字段转换单独拆出来，分页方法只负责“查数据、组装分页”。---486desu--
+     * 把查询出来的 ListEntity 转成前端需要的 VO。这个方法查询用
+     * 修改：把字段转换单独拆出来，分页方法只负责“查数据、组装分页”
      */
     private PurchaseOrderListVO buildPurchaseOrderListVO(PurchaseOrderListEntity entity) {
         PurchaseOrderListVO vo = new PurchaseOrderListVO();
@@ -108,10 +108,12 @@ public class PurchaseOrderApplicationService {
     }
 
     private BigDecimal defaultBigDecimal(BigDecimal value) {
+
         return value == null ? BigDecimal.ZERO : value;
     }
 
     private Integer defaultInteger(Integer value) {
+
         return value == null ? 0 : value;
     }
 
@@ -130,9 +132,10 @@ public class PurchaseOrderApplicationService {
         @Transactional(rollbackFor = Exception.class)
         public void createPurchaseOrder(PurchaseOrderListVO vo) {
             if (CollectionUtils.isEmpty(vo.getItems())) {
-                throw new IllegalArgumentException("purchase order items cannot be empty");
+                throw new IllegalArgumentException("明细不能为空");
             }
 
+//            这里增加一个非空拦截
             // 修改：后端根据 quantity * purchasePrice 计算明细金额和采购单总金额，不再使用前端传来的
             BigDecimal totalAmount = BigDecimal.ZERO;
             List<PurchaseOrderItemEntity> itemEntities = new ArrayList<>();
@@ -161,7 +164,7 @@ public class PurchaseOrderApplicationService {
                 itemEntities.add(itemEntity);
             }
 
-            //判断运费是否为空
+            //判断运费是否为空,实际插入都在这里进行
             BigDecimal freight = vo.getFreight() == null ? BigDecimal.ZERO : vo.getFreight();
 
             PurchaseOrderEntity orderEntity = new PurchaseOrderEntity();
@@ -171,20 +174,15 @@ public class PurchaseOrderApplicationService {
             orderEntity.setRemark(vo.getRemark());
             orderEntity.setTotalAmount(totalAmount.add(freight));
             orderEntity.setTenantId(TenantContextHolder.ensureTenantId());
-
+//直接调用Mapper方法
             purchaseOrderMapper.insertOrder(orderEntity);
 
-            for (PurchaseOrderItemEntity itemEntity : itemEntities) {
+            for (PurchaseOrderItemEntity itemEntity : itemEntities) {//设置关联表用的码
                 itemEntity.setOrderId(orderEntity.getId());
             }
 
             purchaseOrderItemMapper.batchInsertItems(itemEntities);
         }
-
-
-
-
-
 
 
 
@@ -199,9 +197,11 @@ public class PurchaseOrderApplicationService {
                 throw new IllegalArgumentException("purchase order items cannot be empty");
             }
 
-            // 修改：更新采购单时重新计算明细金额和主表总金额，然后删除旧明细并插入新明细。---486sesu--
+            // 修改：更新采购单时重新计算明细金额和主表总金额，然后删除旧明细并插入新明细。-
             BigDecimal totalAmount = BigDecimal.ZERO;
             List<PurchaseOrderItemEntity> itemEntities = new ArrayList<>();
+
+
 
             for (PurchaseOrderItemVO itemVO : vo.getItems()) {
                 PurchaseOrderItemEntity itemEntity = new PurchaseOrderItemEntity();

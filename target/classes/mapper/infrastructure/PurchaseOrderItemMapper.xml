@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.huice.study.infrastructure.mapper.IPurchaseOrderItemMapper">
+
+
+
+<!--    主键映射-->
+
+    <!-- 1. 主键映射（ResultMap）这个总价和主表的总价不一样 -->
+    <resultMap id="BaseResultMap" type="com.huice.study.infrastructure.mapper.entity.PurchaseOrderItemEntity">
+        <id column="id" property="id"/>
+        <result column="order_id" property="orderId"/>
+        <result column="sku_id" property="skuId"/>
+        <result column="supplier" property="supplier"/>
+        <result column="purchase_price" property="purchasePrice"/>
+        <result column="quantity" property="quantity"/>
+        <result column="item_total_amount" property="totalAmount"/>
+    </resultMap>
+
+
+
+
+
+
+<!--插入，在创建采购单时使用，把list里面的数据都装进数据库表中 orderId-->
+    <insert id="batchInsertItems" parameterType="java.util.List">
+        INSERT INTO purchase_order_item (order_id, sku_id, supplier, purchase_price, quantity, item_total_amount)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.orderId}, #{item.skuId}, #{item.supplier}, #{item.purchasePrice}, #{item.quantity}, #{item.totalAmount})
+        </foreach>
+    </insert>
+
+
+
+
+
+
+
+
+<!--还是需要一个更新，但是是只能修改数量和金额，这个更新是先删后加-->
+    <!-- 修改：更新采购单时先删除该采购单的旧明细，再插入新的明细。486sesu -->
+    <delete id="deleteByOrderId">
+        DELETE FROM purchase_order_item
+        WHERE order_id = #{orderId}
+    </delete>
+
+    <!-- 编辑采购单回显明细：明细表保存 sku_id，页面还需要商品编码和名称，所以这里关联商品表查询。486desu -->
+    <select id="selectItemsByOrderId" resultType="com.huice.study.setting.interfaces.web.vo.PurchaseOrderItemVO">
+        SELECT
+            poi.sku_id AS skuId,
+            sku.sku_code AS skuCode,
+            sku.sku_name AS skuName,
+            poi.supplier,
+            poi.purchase_price AS purchasePrice,
+            poi.quantity,
+            poi.item_total_amount AS totalAmount
+        FROM purchase_order_item poi
+        LEFT JOIN cfg_good_sku sku ON poi.sku_id = sku.id
+        WHERE poi.order_id = #{orderId}
+    </select>
+
+</mapper>

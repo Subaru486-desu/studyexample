@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.huice.study.infrastructure.mapper.IPurchaseOrderMapper">
+
+
+<!--    相当于只有两个sql，一个查询，一个插入-->
+
+
+<!--主键映射-->
+
+    <resultMap id="BaseResultMap" type="com.huice.study.infrastructure.mapper.entity.PurchaseOrderEntity">
+        <!-- 主键必须用 id 标签，保证 MyBatis 能准确识别对象 -->
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="purchase_time" property="purchaseTime"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="freight" property="freight"/>
+        <result column="remark" property="remark"/>
+        <result column="tenant_id" property="tenantId"/>
+
+    </resultMap>
+
+
+
+
+
+
+
+
+<!--完全不用修改返回类型，可以少一点字段，但是完全满足这个sql的要求,这个是真正的分页-->
+    <select id="orderSelectPageByConditions" resultType="com.huice.study.infrastructure.mapper.entity.PurchaseOrderListEntity">
+        SELECT
+        po.id,
+        po.order_no,
+        po.purchase_time,
+        po.total_amount,
+        po.freight,
+        po.remark,
+        -- 1. 供应商合并：将同一个订单下的多个不同供应商去重后，用逗号拼接成一个字符串
+        GROUP_CONCAT(DISTINCT poi.supplier SEPARATOR ', ') AS supplier,
+        -- 2. 数量求和：将该订单下所有明细的数量相加
+        SUM(poi.quantity) AS quantity
+        FROM purchase_order po
+        LEFT JOIN purchase_order_item poi ON po.id = poi.order_id
+
+        <where>
+            <!-- 修改：采购单列表查询使用请求头 X-Tenant-Id 对应的租户ID，不再写死 test。-486sesu- -->
+            po.tenant_id = #{tenantId} <!-- 租户隔离条件 -->
+
+            <!-- 1. 采购单号筛选 (主表 po) -->
+            <if test="query.orderNo != null and query.orderNo != ''">
+                AND po.order_no LIKE CONCAT('%', #{query.orderNo}, '%')
+            </if>
+
+            <!-- 2. 供应商筛选 (明细表 poi) -->
+            <if test="query.supplier != null and query.supplier != ''">
+                AND poi.supplier LIKE CONCAT('%', #{query.supplier}, '%')
+            </if>
+        </where>
+
+        <!-- 按主表所有非聚合字段进行分组，保证一个采购单只产生一行数据 -->
+        GROUP BY
+        po.id,
+        po.order_no,
+        po.purchase_time,
+        po.total_amount,
+        po.freight,
+        po.remark
+
+        <!-- 按创建时间倒序排列 -->
+        ORDER BY po.create_time DESC
+    </select>
+
+
+
+
+
+
+
+
+
+
+
+
+<!--目前来看总价应该是明细提供-->
+
+
+
+    <!--一、 分页查询下面那么多 <if> 是干嘛的？
+这些 <if> 标签是 MyBatis 的动态 SQL 功能。它的核心作用是：根据前端传过来的参数，智能地“按需拼接” SQL 语句，而不是写死所有的条件。
+在实际业务中，用户在搜索栏里的操作是随机的：可能只搜订单号，可能只搜商品名，也可能同时搜，甚至什么都不搜。
+如果前端传了 orderNo，<if test="query.orderNo != null..."> 里面的条件就会生效，拼接到 SQL 中。
+如果前端没传这个参数，这段 SQL 就会被直接跳过。
+如果没有这些 <if> 标签，你就得在 Java 代码里写大量的 if-else 去手动拼接 SQL 字符串（比如 sql += " AND order_no = ?"），这不仅代码极其臃肿，还容易因为多写或少写一个 AND 导致 SQL 语法报错。有了 <if> 和 <where> 标签，MyBatis 会自动帮你处理这些繁琐的拼接工作，让代码变得非常优雅。
+二、 这个 ID 查询是不是对应了页面的搜索栏？
+不是的。 搜索栏通常对应的是你写的第一个查询（selectPageByConditions，也就是那个带有很多 <if> 的分页查询）。
+这个 selectByIdAndTenantId 查询，对应的是前端列表页上的“查看详情”按钮。
+当用户在列表里看到一条采购单，点击“查看”时，前端会把这一行的 id 传给后端，后端用这个 id 去数据库里查出这条采购单的所有详细信息（包括关联的商品、明细等），然后展示在一个独立的详情页面或弹窗里。-->
+
+
+    <!-- 联合查询：根据ID查单条  ，这个rusultType直接把结果装配到了VO里面        -->
+
+<!--    插入，创建清单时调用，创建新的数据条,把准备的特殊实体里面的数据插入到数据库表-->
+
+    <!-- 修改：编辑采购单前先按 id + tenant_id 查询主表，写在 Mapper XML 里，结构更接近仓库模块。486desu -->
+    <select id="selectByIdAndTenantId" resultMap="BaseResultMap">
+        SELECT
+            id,
+            order_no,
+            purchase_time,
+            total_amount,
+            freight,
+            remark,
+            tenant_id
+        FROM purchase_order
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </select>
+
+    <insert id="insertOrder" parameterType="com.huice.study.infrastructure.mapper.entity.PurchaseOrderEntity" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO purchase_order (order_no, purchase_time, total_amount, freight, remark,tenant_id)
+        <!-- 修改：新增采购单时写入 Service 设置好的 tenantId，而不是固定写 test。486sesu -->
+        VALUES (#{orderNo}, #{purchaseTime}, #{totalAmount}, #{freight},#{remark}, #{tenantId})
+    </insert>
+
+
+
+
+
+    <!-- 更新 这个采购单需要更新      修改：更新采购单主表时同时带 tenant_id，避免跨租户更新486sesu-->
+    <update id="updateOrderByIdAndTenantId">
+        UPDATE purchase_order
+        SET
+            order_no = #{entity.orderNo},
+            purchase_time = #{entity.purchaseTime},
+            total_amount = #{entity.totalAmount},
+            freight = #{entity.freight},
+            remark = #{entity.remark}
+        WHERE id = #{entity.id}
+          AND tenant_id = #{tenantId}
+    </update>
+
+</mapper>

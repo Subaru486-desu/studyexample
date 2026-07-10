@@ -84,7 +84,7 @@ goodSkuRepository.deleteById(id);
     }
 
     public boolean existsActiveSkuCodeExceptIds(String skuCode, List<Long> excludeIds) {
-        // 修改：给批量启用使用，判断 skuCode 是否被本次选择之外的启用商品占用。---486sesu--
+        // 修改：给批量启用使用，判断 skuCode 是否被本次选择之外的启用商品占用。-
         return goodSkuRepository.existsActiveSkuCodeExceptIds(skuCode, excludeIds);
     }
 }

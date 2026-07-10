@@ -32,7 +32,7 @@ public class GoodSkuRepositoryImpl implements IGoodSkuRepository {
         return entityPage.convert(this::toDomain);
     }
 
-    //这是干啥的？
+
     @Override
     public GoodSku findById(Long id) {
         String tenantId = TenantContextHolder.ensureTenantId();
@@ -156,7 +156,7 @@ public class GoodSkuRepositoryImpl implements IGoodSkuRepository {
             wrapper.notIn(GoodSkuEntity::getId, excludeIds);
         }
 
-        // 修改：启用前排除本次选中的商品，只检查“其他启用商品”是否占用了同一个 skuCode。---486sesu--
+        // 修改：启用前排除本次选中的商品，只检查“其他启用商品”是否占用了同一个 skuCode。
         return goodSkuMapper.selectCount(wrapper) > 0;
     }
 

@@ -18,7 +18,7 @@ public class PurchaseOrderItem {
     private Integer quantity;           //数量
     private BigDecimal itemTotalAmount;  //明细总金额
 
-    // 通过构造器创建，保证创建时数据的完整性，同时也是保证明细总金额的正确性
+    // 通过构造器创建，保证创建时数据的完整性，同时也是保证明细总金额的正确性，但是实际上这个并不好用，因为可以直接不去校验
     public PurchaseOrderItem(Long skuId, String supplier, BigDecimal purchasePrice, Integer quantity) {
         if (purchasePrice == null || quantity == null || quantity <= 0) {
             throw new IllegalArgumentException("采购价和数量必须合法");

@@ -27,7 +27,7 @@
 
 
 
-<!--完全不用修改返回类型，可以少一点字段，但是完全满足这个sql的要求-->
+<!--完全不用修改返回类型，可以少一点字段，但是完全满足这个sql的要求,这个是真正的分页-->
     <select id="orderSelectPageByConditions" resultType="com.huice.study.infrastructure.mapper.entity.PurchaseOrderListEntity">
         SELECT
         po.id,
@@ -83,47 +83,7 @@
 
 
 <!--目前来看总价应该是明细提供-->
-    <select id="selectPageByConditions" resultType="com.huice.study.infrastructure.mapper.entity.PurchaseOrderListEntity">
-        SELECT
-        po.id,
-        po.order_no,
-        po.purchase_time,
-        po.total_amount,
-        po.freight,
-        sku.sku_name,
-        sku.sku_code,
-        poi.supplier,
-        poi.purchase_price,
-        poi.quantity
-        FROM purchase_order po
-        LEFT JOIN purchase_order_item poi ON po.id = poi.order_id
-        LEFT JOIN cfg_good_sku sku ON poi.sku_id = sku.id
-        <where>
-            <!-- 修改：采购单明细列表查询使用请求头 X-Tenant-Id 对应的租户ID，不再写死 test。486sesu- -->
-            po.tenant_id = #{tenantId} <!-- 租户隔离条件 -->
 
-            <!-- 1. 采购单号筛选 (主表 po) -->
-            <if test="query.orderNo != null and query.orderNo != ''">
-                AND po.order_no LIKE CONCAT('%', #{query.orderNo}, '%')
-            </if>
-
-            <!-- 2. 商品编码筛选 (商品表 sku) -->
-            <if test="query.skuCode != null and query.skuCode != ''">
-                AND sku.sku_code LIKE CONCAT('%', #{query.skuCode}, '%')
-            </if>
-
-            <!-- 3. 商品名称筛选 (商品表 sku) -->
-            <if test="query.skuName != null and query.skuName != ''">
-                AND sku.sku_name LIKE CONCAT('%', #{query.skuName}, '%')
-            </if>
-
-            <!-- 4. 供应商筛选 (明细表 poi) -->
-            <if test="query.supplier != null and query.supplier != ''">
-                AND poi.supplier LIKE CONCAT('%', #{query.supplier}, '%')
-            </if>
-        </where>
-        ORDER BY po.create_time DESC
-    </select>
 
 
     <!--一、 分页查询下面那么多 <if> 是干嘛的？

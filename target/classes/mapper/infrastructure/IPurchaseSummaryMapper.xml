@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.huice.study.infrastructure.mapper.IPurchaseSummaryMapper">
+
+    <resultMap id="BaseResultMap" type="com.huice.study.infrastructure.mapper.entity.PurchaseSummaryEntity">
+        <result column="sku_id" property="skuId"/>
+        <result column="sku_code" property="skuCode"/>
+        <result column="sku_name" property="skuName"/>
+        <result column="supplier" property="supplier"/>
+        <result column="total_quantity" property="totalQuantity"/>
+        <result column="total_amount" property="totalAmount"/>
+    </resultMap>
+
+    <select id="selectPageBySkuSupConditions" resultMap="BaseResultMap">
+        SELECT
+            poi.sku_id,
+            sku.sku_code,
+            sku.sku_name,
+            <!-- 修改：按单品汇总时供应商已经被合并，所以返回空字符串；按供应商+单品汇总时才返回真实供应商。486desu -->
+            <choose>
+                <when test="query.skuSup == 'skuSup'">
+                    poi.supplier AS supplier,
+                </when>
+                <otherwise>
+                    '' AS supplier,
+                </otherwise>
+            </choose>
+            SUM(poi.quantity) AS total_quantity,
+            SUM(poi.item_total_amount) AS total_amount
+        FROM purchase_order_item poi
+        LEFT JOIN cfg_good_sku sku ON poi.sku_id = sku.id
+        LEFT JOIN purchase_order po ON poi.order_id = po.id
+        WHERE po.tenant_id = #{tenantId}
+        GROUP BY
+            poi.sku_id,
+            sku.sku_code,
+            sku.sku_name
+            <if test="query.skuSup == 'skuSup'">
+                , poi.supplier
+            </if>
+    </select>
+
+</mapper>

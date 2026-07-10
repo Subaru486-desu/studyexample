@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.huice.study.infrastructure.lock.GoodSkuLockKeys;
 import com.huice.study.setting.domain.model.entity.GoodSku;
 import com.huice.study.setting.domain.model.query.GoodSkuQuery;
+import com.huice.study.setting.domain.model.types.GoodSkuStatus;
 import com.huice.study.setting.domain.repository.IGoodSkuRepository;
 import com.huice.study.setting.domain.service.GoodSkuDomainService;
 import com.huice.study.support.domain.exception.SystemException;
@@ -43,7 +44,31 @@ public class GoodSkuApplicationService {
 
     @Transactional
     public Long createGoodSku(GoodSku goodSku) {
+
+
+
+
+        if (StringUtils.isBlank(goodSku.getSkuCode())) {
+            throw new SystemException("GOODSKU_CODE_EMPTY", "状态码不能为空");
+        }
+
+        GoodSkuStatus status = goodSku.getStatus() == null ? GoodSkuStatus.ACTIVE : goodSku.getStatus();
+
+        if (GoodSkuStatus.ACTIVE.equals(status)
+                && goodSkuDomainService.isStatusCodeOccupied(goodSku.getSkuCode(), GoodSkuStatus.ACTIVE.getCode())) {
+            throw new SystemException("GOODSKU_CODE_EXISTS", "已经存在同状态码的启用商品: " + goodSku.getSkuCode());
+        }
+
+
+
+
+
+
+
+
         goodSkuDomainService.createGoodSku(goodSku);
+
+
         return goodSku.getId();
     }
 
@@ -88,7 +113,7 @@ public class GoodSkuApplicationService {
             return;
         }
         if (status == null) {
-            throw new SystemException("GOODSKU_STATUS_EMPTY", "good sku status cannot be empty");
+            throw new SystemException("GOODSKU_STATUS_EMPTY", "状态码不能为空");
         }
         if (!status.equals(0) && !status.equals(1)) {
             throw new SystemException("GOODSKU_STATUS_ERROR", "good sku status must be 0 or 1");
@@ -103,7 +128,7 @@ public class GoodSkuApplicationService {
         goodSkuDomainService.batchUpdateStatus(ids, status);
     }
 
-    private void checkBeforeBatchEnable(List<Long> ids) {
+    private void checkBeforeBatchEnable(List<Long> ids) {      //就是为上面那个服务的，通过状态检查
         Set<String> selectedSkuCodes = new HashSet<>();
 
         for (Long id : ids) {
@@ -117,33 +142,15 @@ public class GoodSkuApplicationService {
                 throw new SystemException("GOODSKU_CODE_EMPTY", "skuCode cannot be empty when enabling");
             }
 
-            if (!selectedSkuCodes.add(skuCode)) {
-                throw new SystemException("GOODSKU_CODE_DUPLICATE", "duplicate skuCode in selected goods: " + skuCode);
+            if (!selectedSkuCodes.add(skuCode)) { //检查选中商品是否有重复编码
+                throw new SystemException("GOODSKU_CODE_DUPLICATE", "选中有重复编码: " + skuCode);
             }
 
             if (goodSkuDomainService.existsActiveSkuCodeExceptIds(skuCode, ids)) {
-                throw new SystemException("GOODSKU_CODE_EXISTS", "active good sku already uses skuCode: " + skuCode);
+                throw new SystemException("GOODSKU_CODE_EXISTS", "已经存在同状态码的启用商品: " + skuCode);
             }
         }
     }
 
-    public String generateUniqueStatusCode() {//生成唯一状态码
-        int maxRetries = 10;
-        String code;
-        for (int i = 0; i < maxRetries; i++) {
-            code = "SKU" + (System.currentTimeMillis() % 1000000);
-            boolean isConflict = goodSkuDomainService.isStatusCodeOccupied(code, 1);
 
-            if (!isConflict) {
-                return code;
-            }
-        }
-        throw new SystemException("GENERATE_CODE_FAILED", "generate skuCode failed, please try again");
-    }
-
-
-
-//    public String checkBeforeCreate(){
-//
-//    }
 }

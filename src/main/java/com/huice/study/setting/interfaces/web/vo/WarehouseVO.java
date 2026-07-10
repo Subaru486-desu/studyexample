@@ -38,6 +38,8 @@ public class WarehouseVO {
     // 优点：1) 方法名有含义（of/from/valueOf） 2) 每次调用可返回相同对象（单例）
     // 3) 可返回子类型 4) 参数名更清晰
     // 学习静态工厂方法模式：https://www.baeldung.com/java-static-factory-method
+
+    //把充血模型的字段值给VO
     public static WarehouseVO of(Warehouse warehouse) {
         WarehouseVO vo = new WarehouseVO();
         vo.setId(warehouse.getId());

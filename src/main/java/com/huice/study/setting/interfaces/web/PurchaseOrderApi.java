@@ -48,7 +48,7 @@ public class PurchaseOrderApi {
             return ApiResult.fail("参数id不能为空");
         }
 
-        // 编辑页面打开前会先调用 get，查询主表和明细后再回显到同一个表单。---486desu--
+        // 编辑页面打开前会先调用 get，查询主表和明细后再回显到同一个表单。--
         PurchaseOrderListVO vo = purchaseOrderApplicationService.getPurchaseOrderById(id);
         if (vo == null) {
             return ApiResult.fail("采购单不存在");
@@ -56,7 +56,8 @@ public class PurchaseOrderApi {
         return ApiResult.ok(vo);
     }
 
-    @PostMapping("/update")
+    @PostMapping("/update")//单独给采购单用的
+
     @Operation(summary = "修改采购单", operationId = "updatePurchaseOrder")
     public ApiResult<Void> update(@RequestBody PurchaseOrderListVO vo) {
         if (vo.getId() == null) {
